@@ -46,7 +46,9 @@ Flags (`has_opt_out`, `has_deferral`, `has_incentives`) are stored but not used 
 - `seasons_in_window` = number of seasons used. Contracts with none are dropped and logged in
   `data/processed/features_dropped.csv` (11 rows).
 - Outputs: `data/processed/contracts_features_hitters.csv` (862), `contracts_features_pitchers.csv` (1,031).
-- Plus: age, position group, contract_type, is_resign, previous-contract features. (`service_years_at_signing` is still empty, so it is not a usable feature.)
+- Plus: age, contract_type, a position bucket (hitters C/IF/OF/DH, pitchers SP/RP) and previous-contract features (D-18).
+  `is_resign` is stored but not used as a model input (D-18). (`service_years_at_signing` is still empty, so it is not a
+  usable feature.)
 - Hitters and pitchers are modelled separately. Two-way players: Ohtani excluded (D-08).
 
 ## Split (by offseason)
