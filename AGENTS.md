@@ -12,7 +12,7 @@ is a blog post plus this repo.
 - `data/raw/` source data. Never edit by hand.
 - `data/processed/` generated datasets and drop/review logs
 - `results/` validation metrics per model, tuning tables, and `model_history.csv`
-- `blog_figures/` every figure used in the blog post, with the code that makes it
+- `figures/` every figure used in the README, write-up and presentation, with the code that makes it
 - `DATA_SPEC.md` the data rules. Read before touching the data code.
 
 ## Run and test
