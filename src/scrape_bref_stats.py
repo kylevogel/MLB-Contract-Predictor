@@ -26,7 +26,8 @@ BAT_COLS = {"age": "age", "team_name_abbr": "team", "comp_name_abbr": "lg", "b_w
             "b_games": "g", "b_pa": "pa", "b_r": "r", "b_batting_avg": "ba",
             "b_onbase_plus_slugging_plus": "ops_plus", "pos": "pos", "awards": "awards"}
 PIT_COLS = {"age": "age", "team_name_abbr": "team", "comp_name_abbr": "lg", "p_war": "war",
-            "p_g": "g", "p_gs": "gs", "p_ip": "ip", "p_earned_run_avg_plus": "era_plus",
+            "p_g": "g", "p_gs": "gs", "p_sv": "sv", "p_gf": "gf", "p_ip": "ip",
+            "p_earned_run_avg_plus": "era_plus",
             "p_fip": "fip", "p_whip": "whip", "awards": "awards"}
 TEXT_COLS = {"team", "lg", "pos", "awards"}
 

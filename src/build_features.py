@@ -8,8 +8,11 @@ Window: the 3 completed seasons before signing. For every contract the last comp
 equals its offseason class (D-05), so the window is offseason-2 .. offseason.
 Stats are equal-weight averages over the seasons the player appears in (missing seasons are skipped).
 Seasons under MIN_PLAYING_TIME (50 PA / 10 IP) are skipped, unless every window season is under it (D-16).
-2020 counting stats (WAR, R) are scaled to 162 games first. Awards: 1 if the player WON the award
-(Baseball-Reference marks MVP-1 / CYA-1 / GG / SS) in any window season, in either table.
+2020 counting stats (WAR, R, saves, games finished) are scaled to 162 games first.
+Awards: 1 if the player WON the award (Baseball-Reference marks MVP-1 / CYA-1 / GG / SS)
+in any window season, in either table.
+Pitchers also get reliever-role columns (#54): saves, games finished and share of games started
+(gs / g, a rate). They are in the pitcher dataset for later use; no model reads them yet.
 
 Usage: python src/build_features.py
 """
@@ -17,8 +20,9 @@ import pandas as pd
 
 WINDOW = 3
 SCALE_2020 = 162 / 60
-STATS = {"hitter": ["war", "r", "ba", "ops_plus"], "pitcher": ["war", "era_plus", "fip", "whip"]}
-COUNTING = ["war", "r"]
+STATS = {"hitter": ["war", "r", "ba", "ops_plus"],
+         "pitcher": ["war", "era_plus", "fip", "whip", "sv", "gf", "gs_share"]}  # sv, gf, gs_share: #54
+COUNTING = ["war", "r", "sv", "gf"]
 MIN_PLAYING_TIME = {"hitter": ("pa", 50), "pitcher": ("ip", 10)}
 AWARDS = {"won_mvp": "MVP-1", "won_cy_young": "CYA-1", "won_gold_glove": "GG", "won_silver_slugger": "SS"}
 
@@ -54,6 +58,7 @@ def drop_tiny_seasons(w: pd.DataFrame, col: str, minimum: float) -> pd.DataFrame
 
 def build_features(contracts: pd.DataFrame, batting: pd.DataFrame, pitching: pd.DataFrame) -> pd.DataFrame:
     """One row per contract (same index as `contracts`): averaged stats, seasons_in_window, award flags."""
+    pitching = pitching.assign(gs_share=pitching["gs"] / pitching["g"])  # share of games started, a rate
     awards = pd.concat([batting, pitching])[["bbref_id", "season", "awards"]]
     awards = pd.concat([awards[["bbref_id", "season"]], award_flags(awards.awards)], axis=1)
     award_w = window_rows(contracts, awards).groupby("row")[list(AWARDS)].max()

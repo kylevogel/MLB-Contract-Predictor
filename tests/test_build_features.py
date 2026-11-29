@@ -26,6 +26,7 @@ PITCHING = pd.DataFrame([
 ])
 BATTING["pa"] = 600      # full seasons, so the playing-time minimum (D-16) does not apply here
 PITCHING["ip"] = 150.0
+PITCHING[["g", "gs", "sv", "gf"]] = [30, 30, 0, 0]  # starters; reliever columns tested below (#54)
 
 
 @pytest.fixture
@@ -77,8 +78,30 @@ def test_tiny_seasons_skipped_unless_all_tiny():
     pit = pd.DataFrame([
         {"bbref_id": "relie01", "season": 2023, "ip": 60.0, "era_plus": 120},
         {"bbref_id": "relie01", "season": 2024, "ip": 5.0, "era_plus": 40},  # tiny: skipped
-    ]).assign(war=1.0, fip=3.5, whip=1.2, awards="")
+    ]).assign(war=1.0, fip=3.5, whip=1.2, awards="", g=30, gs=0, sv=0, gf=0)
     f = build_features(contracts, bat, pit)
     assert f.loc[0].seasons_in_window == 2 and f.loc[0].ba_3yr == pytest.approx(.255)
     assert f.loc[1].seasons_in_window == 2 and f.loc[1].ba_3yr == pytest.approx(.075)
     assert f.loc[2].seasons_in_window == 1 and f.loc[2].era_plus_3yr == pytest.approx(120)
+
+
+def test_reliever_columns_pitchers_only():
+    """#54: saves and games finished are 3-season averages with 2020 scaled; starts share is a rate, not scaled."""
+    contracts = pd.DataFrame([
+        {"bbref_id": "relie01", "offseason": 2021, "pos_group": "pitcher"},
+        {"bbref_id": "hitte01", "offseason": 2021, "pos_group": "hitter"},
+    ])
+    pit = pd.DataFrame([
+        {"bbref_id": "relie01", "season": 2019, "ip": 60.0, "g": 60, "gs": 0, "sv": 30, "gf": 50},
+        {"bbref_id": "relie01", "season": 2020, "ip": 25.0, "g": 20, "gs": 5, "sv": 10, "gf": 15},
+        {"bbref_id": "relie01", "season": 2021, "ip": 4.0, "g": 4, "gs": 4, "sv": 0, "gf": 0},  # under 10 IP: skipped
+    ]).assign(war=1.0, era_plus=120, fip=3.0, whip=1.1, awards="")
+    bat = pd.DataFrame([{"bbref_id": "hitte01", "season": 2021, "pa": 600, "war": 3.0, "r": 80, "ba": .270,
+                         "ops_plus": 110, "awards": ""}])
+    f = build_features(contracts, bat, pit)
+    r = f.loc[0]
+    assert r.seasons_in_window == 2
+    assert r.sv_3yr == pytest.approx((30 + 10 * 162 / 60) / 2)
+    assert r.gf_3yr == pytest.approx((50 + 15 * 162 / 60) / 2)
+    assert r.gs_share_3yr == pytest.approx((0 / 60 + 5 / 20) / 2)  # rate, not scaled
+    assert f.loc[1, ["sv_3yr", "gf_3yr", "gs_share_3yr"]].isna().all()  # hitters get no reliever values
