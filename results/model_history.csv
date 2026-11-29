@@ -17,3 +17,5 @@ nn,4,#35,D-19,"Tuned on validation (#32 grid), mean of 5 seeds",hitters,557,159,
 nn,4,#35,D-19,"Tuned on validation (#32 grid), mean of 5 seeds",pitchers,632,185,0.0486,0.107,3.5456,0.5822,0.5453,0.5795,0.3653,0.8
 boosted_tree,4,#46,D-19,v3 grid plus learning_rate 0.01 (not picked; same settings and results as v3),hitters,557,159,0.0629,0.1069,3.2667,0.5548,0.5742,0.6101,0.4429,0.8428
 boosted_tree,4,#46,D-19,v3 grid plus learning_rate 0.01 (not picked; same settings and results as v3),pitchers,632,185,0.0757,0.1243,3.5705,0.6001,0.4984,0.5622,0.377,0.7189
+linear,2,#42,"D-19, D-20","Share target with cap, log1p previous AAV, alpha grid from 1e-4, balanced logistic length classifier",hitters,557,159,0.0377,0.1069,3.7227,0.6019,0.5256,0.5912,0.4288,0.8459
+linear,2,#42,"D-19, D-20","Share target with cap, log1p previous AAV, alpha grid from 1e-4, balanced logistic length classifier",pitchers,632,185,0.0324,0.0811,3.7113,0.6199,0.4944,0.5568,0.4441,0.8243
