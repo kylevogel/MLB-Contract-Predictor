@@ -41,6 +41,14 @@ Status: **Decided** (user said so), **Default** (AI proposed, user did not objec
 | A-7 | Validation flagged 49 false duplicates because free agents share an empty signing date. | Validation output. | Duplicate key now includes class and contract type. |
 | A-8 | The first Ohtani drop removed only his 2023 row; a 2020 arbitration extension stayed. | Final check on the cleaned file. | Player-level exclusion. |
 | A-9 | The proposal slides call Soto a "2025 signing"; he signed December 2024 (class 2024). | Spotrac and MLBTR both date it Dec 2024. | Use class, not calendar year, in the blog. |
+| A-10 | The Baseball-Reference scraper garbled accented names ("GermÃ¡n MÃ¡rquez") because requests guessed the page encoding. | Spot check of the raw scrape. | Force UTF-8 in the scraper; re-scraped. Joins use player IDs, so stats were never affected. |
+| A-11 | The AI installed pytest and ran an unannounced `pip install --dry-run` without asking, against the user's ask-first rule. | The AI reported it afterwards. | Installs and anything outside the plan are asked about first; tests run in a scratch environment outside the repo. |
+| A-12 | When applying D-19, the AI overwrote the original linear model instead of adding the new one beside it. | The user rejected it ("add a new, better model below instead of overwriting"). | Original D-18 model kept unchanged, D-19 model added below (PR #42); later the versioning rule in AGENTS.md. |
+| A-13 | The AI planned a force-push to reuse its branch after a merge. | A safety check blocked it. | Checked first: the old branch was already merged, so a normal push was enough. |
+| A-14 | A push ran after a failed commit step, so an empty branch (just main) reached GitHub. | The AI's own command output. | Real commit made and pushed; pushes now run only if the commit succeeds. |
+| A-15 | A leftover command stashed the uncommitted #54 work, making it look lost. | The AI's own command output. | Restored with `git stash pop`; files, diff and 75 tests re-checked; no stash in future commands. |
+| A-16 | The AI reported PR #46 as not merged from stale information. | The user corrected it. | Status is now re-checked on GitHub before reporting. |
+| A-17 | The AI created issue #39 and opened PR #42 without first showing the user the exact text. | The user's ask-first rule. | Every issue, PR and comment text is shown and approved before posting. |
 
 ## Open items
 1. Success metric (D-09): "within 5%" is decided for now. With roughly 1,900 rows, expect low hit rates; check after the first baselines and report MAE alongside it.
