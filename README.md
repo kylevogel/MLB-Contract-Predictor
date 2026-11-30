@@ -92,7 +92,7 @@ tests/      pytest tests, including regression tests for data-quality fixes
 data/raw/   hand-kept, source-cited correction files (raw Spotrac scrapes are git-ignored)
 data/processed/   cleaned dataset, drop/review logs, feature datasets (hitters, pitchers)
 results/          validation metrics per model (shared D-19 format), tuning tables, model_history.csv
-blog_figures/     figures for the write-up
+figures/          figures for the README, write-up and slides (with the code that makes them)
 ```
 
 ## How we work
