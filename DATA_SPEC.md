@@ -42,6 +42,9 @@ Flags (`has_opt_out`, `has_deferral`, `has_incentives`) are stored but not used 
   Each stat is the equal-weight average over the seasons played. Seasons under 50 PA (hitters) or
   10 IP (pitchers) are skipped unless every window season is under that. 2020 WAR and runs are scaled x 162/60.
   Hitters: `war_3yr`, `r_3yr`, `ba_3yr`, `ops_plus_3yr`. Pitchers: `war_3yr`, `era_plus_3yr`, `fip_3yr`, `whip_3yr`.
+- Pitchers only, not used by any model yet (#54): `sv_3yr` (saves), `gf_3yr` (games finished) and `gs_share_3yr`
+  (games started / games, a rate). Same window and 10 IP rule; 2020 saves and games finished are scaled x 162/60.
+  Decision: D-21 (#55).
 - Awards (both groups): `won_mvp`, `won_cy_young`, `won_gold_glove`, `won_silver_slugger` = 1 if WON in a window season.
 - `seasons_in_window` = number of seasons used. Contracts with none are dropped and logged in
   `data/processed/features_dropped.csv` (11 rows).
