@@ -14,7 +14,7 @@ Final project for *Artificial Neural Networks and Deep Learning* by Kyle Vogel, 
 | Contract data collected, cleaned, validated | Done |
 | Performance features from Baseball-Reference (3-season averages of WAR plus OPS+/BA/R for hitters, ERA+/FIP/WHIP for pitchers, and award flags) | Done: 862 hitter and 1,031 pitcher rows (11 contracts with no MLB season in the window are dropped and logged) |
 | Train / validation / test split and evaluation metrics | Done (`src/splits.py`, `src/metrics.py`) |
-| Linear baseline (ridge) | Built (`src/linear_model.py`); D-19 update in progress (#38) |
+| Linear baseline (ridge) | Built and updated to D-19 (`src/linear_model.py`; the original D-18 version is kept for comparison) |
 | Boosted-tree baseline | Built and updated to D-19 (`src/boosted_tree.py`) |
 | Two-output neural network | Built, updated to D-19 and tuned on validation (`src/train_nn.py`, `src/tune_nn.py`) |
 | Final test-set run (2024-2025, once) | After all choices are fixed |
@@ -42,11 +42,11 @@ Balanced accuracy weights each class equally, so a model cannot score well by al
 
 | Model (version) | Group | R² (log AAV) | MAE ($M) | Length accuracy | Length balanced accuracy |
 | --- | --- | --- | --- | --- | --- |
-| Linear (v1, D-18) | Hitters | 0.519 | 4.13 | 0.497 | n/a |
+| Linear (v2, D-19) | Hitters | 0.526 | 3.72 | 0.591 | 0.429 |
 | Boosted trees (v3, D-19) | Hitters | **0.574** | **3.27** | 0.610 | **0.443** |
 | Neural network (v4, tuned, 5 seeds) | Hitters | 0.565 | 3.36 | **0.620** | 0.405 |
-| Linear (v1, D-18) | Pitchers | 0.455 | 4.20 | 0.535 | n/a |
-| Boosted trees (v3, D-19) | Pitchers | 0.498 | 3.57 | 0.562 | **0.377** |
+| Linear (v2, D-19) | Pitchers | 0.494 | 3.71 | 0.557 | **0.444** |
+| Boosted trees (v3, D-19) | Pitchers | 0.498 | 3.57 | 0.562 | 0.377 |
 | Neural network (v4, tuned, 5 seeds) | Pitchers | **0.545** | **3.55** | **0.580** | 0.365 |
 
 These are validation numbers, used to make choices, so they are optimistic. The 2024-2025 test classes
