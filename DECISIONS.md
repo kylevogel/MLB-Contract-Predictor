@@ -1,7 +1,8 @@
 # Decision log: MLB contract dataset
 
 Purpose: every choice that shapes the dataset, who made it, what else was considered, and the evidence.
-Dates are 2026-11-10 (Copenhagen time). "User" = the team member in the chat. "AI" = Claude (planning agent).
+D-01 to D-14 are from 2026-11-10 (times are Copenhagen time); later entries give their date in "Made by".
+"User" = the team member in the chat. "AI" = Claude (planning agent).
 Status: **Decided** (user said so), **Default** (AI proposed, user did not object, confirm later), **Open**.
 
 ## Decisions
