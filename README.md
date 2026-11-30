@@ -43,10 +43,10 @@ Balanced accuracy weights each class equally, so a model cannot score well by al
 | Model (version) | Group | R² (log AAV) | MAE ($M) | Length accuracy | Length balanced accuracy |
 | --- | --- | --- | --- | --- | --- |
 | Linear (v2, D-19) | Hitters | 0.526 | 3.72 | 0.591 | 0.429 |
-| Boosted trees (v3, D-19) | Hitters | **0.574** | **3.27** | 0.610 | **0.443** |
+| Boosted trees (v4, D-19) | Hitters | **0.574** | **3.27** | 0.610 | **0.443** |
 | Neural network (v4, tuned, 5 seeds) | Hitters | 0.565 | 3.36 | **0.620** | 0.405 |
 | Linear (v2, D-19) | Pitchers | 0.494 | 3.71 | 0.557 | **0.444** |
-| Boosted trees (v3, D-19) | Pitchers | 0.498 | 3.57 | 0.562 | 0.377 |
+| Boosted trees (v4, D-19) | Pitchers | 0.498 | 3.57 | 0.562 | 0.377 |
 | Neural network (v4, tuned, 5 seeds) | Pitchers | **0.545** | **3.55** | **0.580** | 0.365 |
 
 These are validation numbers, used to make choices, so they are optimistic. The 2024-2025 test classes
