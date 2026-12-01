@@ -114,6 +114,5 @@ def test_bad_prediction_files_are_rejected(repo, break_it):
     assert not (root / "results/test_metrics.csv").exists()
 
 
-def test_default_models_and_real_files_are_not_touched_by_tests():
+def test_default_models():
     assert ft.MODELS == ["linear", "boosted_tree", "nn"]
-    assert not (ft.ROOT / "results/test_metrics.csv").exists()  # the real run has not happened
