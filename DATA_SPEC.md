@@ -37,7 +37,8 @@ the signed year minus 1 (51 rows; `date_source` records which).
 Flags (`has_opt_out`, `has_deferral`, `has_incentives`) are stored but not used as inputs until we decide how.
 
 ## Features (built in `src/build_features.py`, D-15 and D-16)
-- Source: Baseball-Reference season tables (`src/scrape_bref_stats.py`, seasons 2012-2025).
+- Source: Baseball-Reference season tables (`src/scrape_bref_stats.py`, seasons 2010-2025; 2010-2011 are
+  only used by the RNN sequences, #81).
 - Window: the 3 completed seasons before signing (offseason-2 .. offseason), so no future information.
   Each stat is the equal-weight average over the seasons played. Seasons under 50 PA (hitters) or
   10 IP (pitchers) are skipped unless every window season is under that. 2020 WAR and runs are scaled x 162/60.
@@ -49,6 +50,10 @@ Flags (`has_opt_out`, `has_deferral`, `has_incentives`) are stored but not used 
 - `seasons_in_window` = number of seasons used. Contracts with none are dropped and logged in
   `data/processed/features_dropped.csv` (11 rows).
 - Outputs: `data/processed/contracts_features_hitters.csv` (862), `contracts_features_pitchers.csv` (1,031).
+- RNN experiment only (#81, `src/build_sequences.py`): `data/processed/sequences_{hitters,pitchers}.csv`, same rows
+  and order as the feature files. The last 5 completed seasons before signing, oldest first (s1..s5), with
+  WAR, R, BA, OPS+, PA (hitters) or WAR, ERA+, FIP, WHIP, IP (pitchers) and `s<k>_present`; short seasons are
+  kept and 2020 WAR, R, PA and IP are scaled x 162/60. Not used by the three main models.
 - Plus: age, contract_type, a position bucket (hitters C/IF/OF/DH, pitchers SP/RP) and previous-contract features (D-18).
   `is_resign` is stored but not used as a model input (D-18). (`service_years_at_signing` is still empty, so it is not a
   usable feature.)

@@ -8,7 +8,7 @@ A player traded mid-season appears once, on his combined row ("2TM", "3TM", ...)
 the per-team split rows (class "partial_table") and the league-average row are dropped.
 Polite: one request every 6 s (Baseball-Reference asks for at most 20 a minute).
 
-Usage: python src/scrape_bref_stats.py [first_season last_season]   (default 2012 2025)
+Usage: python src/scrape_bref_stats.py [first_season last_season]   (default 2010 2025)
 """
 import sys
 import time
@@ -83,7 +83,7 @@ def fetch(url: str, tries: int = 4) -> str:
     raise RuntimeError(f"gave up on {url}")
 
 
-def main(first: int = 2012, last: int = 2025) -> None:
+def main(first: int = 2010, last: int = 2025) -> None:
     for kind in ("batting", "pitching"):
         frames = []
         for year in range(first, last + 1):
