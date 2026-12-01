@@ -14,9 +14,10 @@ def test_all_figures_are_written(tmp_path):
     assert all((tmp_path / n).stat().st_size > 10_000 for n in names)
 
 
-def test_ranges_have_three_models_and_naive():
+def test_ranges_have_four_models_and_naive():
     table = mf.model_ranges("r2_log")
-    assert len(table) == 8 and (table.low <= table.value).all() and (table.value <= table.high).all()
+    assert list(table[table.group == "hitters"].model)[-2:] == ["RNN (GRU)", "Naive guess"]
+    assert len(table) == 10 and (table.low <= table.value).all() and (table.value <= table.high).all()
 
 
 def test_test_set_figures_from_made_up_metrics(tmp_path):

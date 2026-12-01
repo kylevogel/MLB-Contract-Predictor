@@ -20,8 +20,9 @@ GROUPS = ("hitters", "pitchers")
 MODELS = [("Linear", "linear_val_uncertainty.csv", "linear"),
           ("Boosted trees", "boosted_tree_val_uncertainty.csv", "boosted_tree"),
           ("Neural network", "nn_val_uncertainty.csv", "nn")]
-# Test figures only: the GRU (D-23) is drawn when test_metrics.csv has rows for it.
+# The GRU (D-23) is always in the validation figures, and in the test figures when test_metrics.csv has rows for it.
 GRU = ("RNN (GRU)", "rnn")
+VAL_MODELS = MODELS + [(GRU[0], "rnn_val_uncertainty.csv", GRU[1])]
 BLUE, ORANGE, AQUA, GRAY, INK = "#257de0", "#f47230", "#00b894", "#8a8a8a", "#191919"
 SPLIT_COLORS = {"Train (2014-2021)": BLUE, "Validation (2022-2023)": ORANGE, "Test (2024-2025)": AQUA}
 
@@ -52,12 +53,12 @@ def data_split(out: Path) -> None:
 def model_ranges(metric: str) -> pd.DataFrame:
     """Value and 95% bootstrap range for each model and the naive baseline, per group."""
     rows = []
-    for name, file, column in MODELS:
+    for name, file, column in VAL_MODELS:
         table = pd.read_csv(ROOT / "results" / file).set_index(["group", "metric"])
         for group in GROUPS:
             r = table.loc[(group, metric)]
             rows.append((group, name, r[column], r[f"{column}_ci_low"], r[f"{column}_ci_high"]))
-            if name == MODELS[-1][0]:
+            if name == VAL_MODELS[-1][0]:
                 rows.append((group, "Naive guess", r["naive"], r["naive_ci_low"], r["naive_ci_high"]))
     return pd.DataFrame(rows, columns=["group", "model", "value", "low", "high"])
 
