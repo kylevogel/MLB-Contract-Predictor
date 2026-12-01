@@ -2,7 +2,7 @@
 
 Turns data/processed/contracts_features_{hitters,pitchers}.csv into standardized arrays for
 the network. Hitters and pitchers are prepared separately (D-09). Only the train and validation
-classes are returned: the test classes (2024-2025) are used once, at the very end.
+classes are returned: the test classes (2024-2025) are used once, at the very end, through load_final(group, final=True).
 
 Feature list agreed for all three models in DECISIONS.md D-18 (is_resign is not used: it is True
 for every extension and, for free agents, says where the player signed, which is part of the outcome).
@@ -133,3 +133,41 @@ def load_group(group: str) -> GroupData:
     """Read the feature CSV for 'hitters' or 'pitchers' and prepare train / validation arrays."""
     df = pd.read_csv(ROOT / f"data/processed/contracts_features_{group}.csv")
     return prepare(df, group)
+
+
+@dataclass
+class FinalData:
+    X_fit: np.ndarray
+    y_log_share_fit: np.ndarray
+    y_bucket_fit: np.ndarray
+    X_pred: np.ndarray
+    offseason_pred: np.ndarray
+    row_id: np.ndarray  # row position in contracts_features_<group>.csv
+
+
+def prepare_final(df: pd.DataFrame, group: str, final: bool = False) -> FinalData:
+    """Final mode fits on 2014-2023 and predicts 2024-2025. final=False is the stand-in (train -> validation).
+
+    Fill values and scaling come from the fit rows only. No target of a predicted row is read.
+    """
+    parts = split_by_group(df.reset_index(drop=True), GROUPS[group])
+    fit = pd.concat([parts["train"], parts["val"]]).sort_index() if final else parts["train"]
+    pred = parts["test"] if final else parts["val"]
+    f_fit, f_pred = build_frame(fit, group), build_frame(pred, group)
+    medians = f_fit.median()
+    f_fit, f_pred = f_fit.fillna(medians), f_pred.fillna(medians)
+    mean = f_fit.mean().to_numpy(copy=True)
+    std = f_fit.std(ddof=0).to_numpy(copy=True)
+    std[std == 0] = 1.0
+    return FinalData(
+        X_fit=((f_fit.to_numpy() - mean) / std).astype(np.float32),
+        y_log_share_fit=np.log(to_share(fit["aav_nominal"], fit["offseason"])).astype(np.float32),
+        y_bucket_fit=years_bucket(fit["years_new"]),
+        X_pred=((f_pred.to_numpy() - mean) / std).astype(np.float32),
+        offseason_pred=pred["offseason"].to_numpy(),
+        row_id=pred.index.to_numpy(),
+    )
+
+
+def load_final(group: str, final: bool = False) -> FinalData:
+    return prepare_final(pd.read_csv(ROOT / f"data/processed/contracts_features_{group}.csv"), group, final)
