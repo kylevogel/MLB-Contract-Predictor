@@ -12,8 +12,14 @@ Two versions live in this file: the original D-18 model above, kept unchanged fo
 D-19 model (#38) below it. `main()` writes the D-19 results to results/linear_val_metrics.csv and the
 original model's to results/linear_d18_val_metrics.csv.
 
-Usage: python src/linear_model.py
+Final mode (#21, D-22), for the one-time test run only: `--final` fits the D-19 model on 2014-2023 with the
+alpha and C already chosen in results/linear_val_metrics.csv (no tuning), predicts 2024-2025 and writes
+results/test_predictions_linear.csv. It does not score; src/final_test.py does.
+
+Usage: python src/linear_model.py            (validation)
+       python src/linear_model.py --final    (ONE-TIME test run, D-22)
 """
+import argparse
 from pathlib import Path
 
 import numpy as np
@@ -260,6 +266,54 @@ def val_metrics_d19(data: dict[str, pd.DataFrame] | None = None) -> pd.DataFrame
     return pd.DataFrame(rows, columns=METRIC_COLUMNS_D19)
 
 
+# --- D-19 final mode (#21, D-22): one-time test run ---
+# Fits on 2014-2023 with the validation-chosen alpha and C, predicts 2024-2025, does not score.
+
+TEST_PREDICTIONS = ROOT / "results/test_predictions_linear.csv"
+PREDICTION_COLUMNS = ["model", "group", "row_id", "aav_pred_usd_m", "years_class_pred"]
+
+
+def fit_predict_d19(fit: pd.DataFrame, predict: pd.DataFrame, group: str, alpha: float, C: float) -> pd.DataFrame:
+    """Fit the D-19 model on `fit` with fixed alpha and C; predictions for `predict` in the D-22 format.
+
+    Imputation, scaling, ridge and the length classifier are learned on `fit` only; AAV is capped at the largest
+    log share in `fit` (D-19b). `row_id` is each row's position in contracts_features_<group>.csv. No scoring.
+    """
+    cols, y = feature_columns_d19(group), log_share(fit)
+    aav_model = Pipeline([("prep", _preprocess_d19(group)), ("ridge", Ridge(alpha=alpha))]).fit(fit[cols], y)
+    clf = LogisticRegression(C=C, class_weight="balanced", max_iter=5000)
+    years_model = Pipeline([("prep", _preprocess_d19(group)), ("logit", clf)])
+    years_model.fit(fit[cols], metrics.years_bucket(fit["years_new"]))
+    return pd.DataFrame({"model": "linear", "group": f"{group}s", "row_id": predict.index.to_numpy(),
+                         "aav_pred_usd_m": predict_aav_d19(aav_model, predict, float(y.max())),
+                         "years_class_pred": years_model.predict(predict[cols]).astype(int)},
+                        columns=PREDICTION_COLUMNS)
+
+
+def final_split_d19(df: pd.DataFrame, group: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """FINAL RUN ONLY: D-19 inputs added; 2014-2023 rows to fit and the 2024-2025 test rows to predict."""
+    df = df.assign(position_bucket=df["position"].map(lambda p: position_bucket(p, group)),
+                   log1p_prev_contract_aav=np.log1p(df["prev_contract_aav"].fillna(0)))
+    parts = split_by_offseason(df)
+    return pd.concat([parts["train"], parts["val"]]), parts["test"]
+
+
+def run_final(out: Path = TEST_PREDICTIONS) -> Path:
+    """The one-time test run (D-22): refuses to overwrite earlier test predictions."""
+    if out.exists():
+        raise FileExistsError(f"{out} already exists: the test set is used once (D-22)")
+    chosen = pd.read_csv(RESULTS_D19).set_index("group")
+    data = load_data()
+    preds = []
+    for g in GROUPS:
+        fit, test = final_split_d19(data[g], g)
+        preds.append(fit_predict_d19(fit, test, g, float(chosen.loc[f"{g}s", "alpha_aav"]),
+                                     float(chosen.loc[f"{g}s", "C_years"])))
+    pd.concat(preds, ignore_index=True).to_csv(out, index=False)
+    print(f"wrote {out}")
+    return out
+
+
 def main() -> None:
     RESULTS.parent.mkdir(exist_ok=True)
     for name, path, table in (("D-18 (original)", RESULTS, val_metrics()), ("D-19", RESULTS_D19, val_metrics_d19())):
@@ -268,4 +322,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Linear baselines (validation by default)")
+    parser.add_argument("--final", action="store_true",
+                        help="one-time test run (D-22): fit 2014-2023, predict 2024-2025, no scoring")
+    run_final() if parser.parse_args().final else main()
