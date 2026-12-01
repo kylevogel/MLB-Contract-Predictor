@@ -1,7 +1,8 @@
 """Make the figures in this folder from committed data and validation results.
 
-Reads only files in data/processed and results/. Model figures use validation (2022-2023); the data figure
-counts contracts per offseason and uses no targets. Nothing is fit and no test result is read.
+Reads only files in data/processed and results/. Validation figures use 2022-2023; the data figure counts contracts
+per offseason and uses no targets. The two test figures are made only once results/test_metrics.csv exists
+(written by src/final_test.py). Nothing is fit or scored here.
 
 Usage: python figures/make_figures.py
 """
@@ -14,6 +15,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 ROOT = Path(__file__).parents[1]
+TEST_METRICS = ROOT / "results/test_metrics.csv"
 GROUPS = ("hitters", "pitchers")
 MODELS = [("Linear", "linear_val_uncertainty.csv", "linear"),
           ("Boosted trees", "boosted_tree_val_uncertainty.csv", "boosted_tree"),
@@ -58,11 +60,24 @@ def model_ranges(metric: str) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["group", "model", "value", "low", "high"])
 
 
-def comparison(metrics: list[tuple[str, str]], title: str, path: Path) -> None:
+def test_ranges(metric: str, source: Path) -> pd.DataFrame:
+    """Same shape as model_ranges, from the long table written by src/final_test.py."""
+    table = pd.read_csv(source).set_index(["model", "group", "metric"])
+    rows = []
+    for name, _, key in MODELS:
+        for group in GROUPS:
+            r = table.loc[(key, group, metric)]
+            rows.append((group, name, r["value"], r["ci_low"], r["ci_high"]))
+            if name == MODELS[-1][0]:
+                rows.append((group, "Naive guess", r["naive"], r["naive_ci_low"], r["naive_ci_high"]))
+    return pd.DataFrame(rows, columns=["group", "model", "value", "low", "high"])
+
+
+def comparison(metrics: list[tuple[str, str]], title: str, path: Path, ranges=model_ranges) -> None:
     """Dot-and-range chart: one row of panels per group, one column per metric."""
     fig, axes = plt.subplots(len(GROUPS), len(metrics), figsize=(10, 5.2), sharey=True, sharex="col")
     for col, (metric, label) in enumerate(metrics):
-        table = model_ranges(metric)
+        table = ranges(metric)
         for row, group in enumerate(GROUPS):
             ax = axes[row, col]
             for y, r in enumerate(table[table.group == group].itertuples()):
@@ -82,13 +97,24 @@ def comparison(metrics: list[tuple[str, str]], title: str, path: Path) -> None:
     plt.close(fig)
 
 
-def main(out: Path = Path(__file__).parent) -> None:
+AAV_PANELS = [("r2_log", "R² on log AAV (higher is better)"), ("mae_usd_m", "AAV error, $M (lower is better)")]
+LENGTH_PANELS = [("years_balanced_accuracy", "balanced accuracy (higher is better)"),
+                 ("years_mae", "error in years (lower is better)")]
+
+
+def main(out: Path = Path(__file__).parent, test_metrics: Path = TEST_METRICS) -> None:
     data_split(out)
-    comparison([("r2_log", "R² on log AAV (higher is better)"), ("mae_usd_m", "AAV error, $M (lower is better)")],
-               "Salary prediction on validation, 2022-2023, with 95% bootstrap ranges", out / "validation_aav.png")
-    comparison([("years_balanced_accuracy", "balanced accuracy (higher is better)"),
-                ("years_mae", "error in years (lower is better)")],
-               "Contract length on validation, 2022-2023, with 95% bootstrap ranges", out / "validation_length.png")
+    comparison(AAV_PANELS, "Salary prediction on validation, 2022-2023, with 95% bootstrap ranges",
+               out / "validation_aav.png")
+    comparison(LENGTH_PANELS, "Contract length on validation, 2022-2023, with 95% bootstrap ranges",
+               out / "validation_length.png")
+    if test_metrics.exists():
+        from functools import partial
+        ranges = partial(test_ranges, source=test_metrics)
+        comparison(AAV_PANELS, "Salary prediction on the test set, 2024-2025, with 95% bootstrap ranges",
+                   out / "test_aav.png", ranges)
+        comparison(LENGTH_PANELS, "Contract length on the test set, 2024-2025, with 95% bootstrap ranges",
+                   out / "test_length.png", ranges)
 
 
 if __name__ == "__main__":
