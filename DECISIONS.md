@@ -53,9 +53,14 @@ Status: **Decided** (user said so), **Default** (AI proposed, user did not objec
 | A-15 | A leftover command stashed the uncommitted #54 work, making it look lost. | The AI's own command output. | Restored with `git stash pop`; files, diff and 75 tests re-checked; no stash in future commands. |
 | A-16 | The AI reported PR #46 as not merged from stale information. | The user corrected it. | Status is now re-checked on GitHub before reporting. |
 | A-17 | The AI created issue #39 and opened PR #42 without first showing the user the exact text. | The user's ask-first rule. | Every issue, PR and comment text is shown and approved before posting. |
+| A-18 | The AI said renaming `blog_figures/` to `figures/` (#52) broke the requirements, judging from an old assignment screenshot. | The user shared the updated assignment text. | Withdrawn before any change; the rename was correct. Check that the assignment copy is current. |
+| A-19 | A PR description saying a later PR "will close #81" auto-closed that issue when #82 merged. | The AI's check after merging. | Issue reopened with a note. Avoid closing keywords next to issue numbers unless meant. |
+| A-20 | An AI-written test in #89 asserted that `results/test_metrics.csv` does not exist, so it would fail once the real result was committed. | AI-assisted review, by running the test with a dummy file. | Assertion removed in a follow-up PR. |
+| A-21 | The AI's network `--final` mode (#71) could overwrite existing test predictions; the other models' modes refused to. | Comparing with #75 during review. | Guard added before #71 merged. |
+| A-22 | `requirements.txt` gave only minimum versions, and newer numpy and pandas changed the boosted-tree results. | Running the tests in a second environment. | `requirements-lock.txt` pins the versions that reproduce. |
 
 ## Open items
-1. Success metric (D-09): "within 5%" is decided for now. With roughly 1,900 rows, expect low hit rates; check after the first baselines and report MAE alongside it.
+1. (Resolved) Success metric (D-09): MAE and R² are the headline metrics; within 5% is secondary (D-22).
 2. Overlap check: done (D-14).
 3. Spotrac redistribution (D-13): resolved by the professor; keep the credit line in the README.
 4. League-minimum rows (68): user said they are fine; kept and flagged.
