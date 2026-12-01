@@ -14,6 +14,9 @@ highest years_balanced_accuracy. Every model is fit on train (2014-2021) only. T
 Usage:
     python src/boosted_tree.py               # latest version -> results/boosted_tree_val_metrics.csv
     python src/boosted_tree.py --version 3   # earlier version -> results/boosted_tree_v3_val_metrics.csv
+    python src/boosted_tree.py --final       # ONE-TIME test run (D-22): fit 2014-2023 with the chosen settings,
+                                             # predict 2024-2025 -> results/test_predictions_boosted_tree.csv
+                                             # (no scoring here; src/final_test.py scores it)
 Versions are kept, never replaced (AGENTS.md); every version is in results/model_history.csv.
 """
 import argparse
@@ -156,6 +159,45 @@ def tune(group: str, grid: dict | None = None) -> dict:
             **{f"years_{k}": v for k, v in years[0].items()}}
 
 
+def fit_predict(fit: pd.DataFrame, predict: pd.DataFrame, group: str, settings: pd.Series) -> pd.DataFrame:
+    """Fit both models on `fit` with already-chosen settings; predictions for `predict` in the D-22 format.
+
+    `row_id` is each row's position in contracts_features_<group>.csv. AAV is capped at the largest log share
+    in `fit` (D-19b). Nothing is scored here.
+    """
+    p = {t: {"learning_rate": float(settings[f"{t}_learning_rate"]), "max_depth": int(settings[f"{t}_max_depth"]),
+             "max_iter": int(settings[f"{t}_max_iter"])} for t in ("aav", "years")}
+    X_fit = build_X(fit, group)
+    X_pred = align_categories(X_fit, build_X(predict, group))
+    y = log_share(fit)
+    aav = predict_aav(fit_aav(X_fit, y, **p["aav"]), X_pred, predict["offseason"], float(y.max()))
+    years = fit_years(X_fit, fit["years_new"], **p["years"]).predict(X_pred)
+    return pd.DataFrame({"model": "boosted_tree", "group": group, "row_id": predict.index.to_numpy(),
+                         "aav_pred_usd_m": aav, "years_class_pred": np.asarray(years, dtype=int)})
+
+
+def load_final_group(group: str) -> dict[str, pd.DataFrame]:
+    """FINAL RUN ONLY (D-22): 2014-2023 rows to fit and the 2024-2025 test rows to predict."""
+    df = pd.read_csv(ROOT / "data/processed" / f"contracts_features_{group}.csv")
+    parts = split_by_group(df, GROUPS[group])
+    return {"fit": pd.concat([parts["train"], parts["val"]]), "test": parts["test"]}
+
+
+def run_final() -> Path:
+    """The one-time test run: refuses to overwrite earlier test predictions."""
+    out = ROOT / "results/test_predictions_boosted_tree.csv"
+    if out.exists():
+        raise FileExistsError(f"{out} already exists: the test set is used once (D-22)")
+    chosen = pd.read_csv(ROOT / "results/boosted_tree_val_metrics.csv").set_index("group")
+    preds = []
+    for g in GROUPS:
+        parts = load_final_group(g)
+        preds.append(fit_predict(parts["fit"], parts["test"], g, chosen.loc[g]))
+    pd.concat(preds, ignore_index=True).to_csv(out, index=False)
+    print(f"wrote {out}")
+    return out
+
+
 def results_path(version: int) -> Path:
     name = "boosted_tree_val_metrics.csv" if version == LATEST else f"boosted_tree_v{version}_val_metrics.csv"
     return ROOT / "results" / name
@@ -174,4 +216,7 @@ def main(version: int = LATEST) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--version", type=int, choices=sorted(GRIDS), default=LATEST)
-    main(parser.parse_args().version)
+    parser.add_argument("--final", action="store_true",
+                        help="one-time test run (D-22): fit 2014-2023, predict 2024-2025, no scoring")
+    args = parser.parse_args()
+    run_final() if args.final else main(args.version)

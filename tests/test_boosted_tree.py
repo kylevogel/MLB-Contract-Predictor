@@ -147,3 +147,54 @@ def test_model_history_has_one_v4_row_per_group():
         h = v4[v4["group"] == row["group"]].iloc[0]
         assert h["r2_log"] == pytest.approx(row["r2_log"], abs=1e-4)
         assert h["years_balanced_accuracy"] == pytest.approx(row["years_balanced_accuracy"], abs=1e-4)
+
+
+# --- --final mode (D-22, #74). Stand-in: fit on train, predict validation; the test rows are never loaded.
+
+def _stand_in(group):
+    parts = bt.load_group(group)
+    chosen = pd.read_csv(pathlib.Path(__file__).parents[1] / "results/boosted_tree_val_metrics.csv").set_index("group")
+    return parts, chosen.loc[group], bt.fit_predict(parts["train"], parts["val"], group, chosen.loc[group])
+
+
+@pytest.mark.parametrize("group", list(bt.GROUPS))
+def test_fit_predict_format_and_cap(group):
+    parts, _, out = _stand_in(group)
+    assert list(out.columns) == ["model", "group", "row_id", "aav_pred_usd_m", "years_class_pred"]
+    assert len(out) == len(parts["val"]) and list(out["row_id"]) == list(parts["val"].index)
+    assert (out["model"] == "boosted_tree").all() and (out["group"] == group).all()
+    assert set(out["years_class_pred"]) <= {0, 1, 2, 3, 4}
+    share = to_share(out["aav_pred_usd_m"], parts["val"]["offseason"])
+    assert (np.log(share) <= bt.log_share(parts["train"]).max() + 1e-12).all()
+
+
+@pytest.mark.parametrize("group", list(bt.GROUPS))
+def test_fit_predict_reproduces_committed_v4_validation(group):
+    parts, chosen, out = _stand_in(group)
+    val = parts["val"]
+    got = {**bt.report(val["aav_nominal"], out["aav_pred_usd_m"]),
+           **bt.score_years(val["years_new"], out["years_class_pred"])}
+    for k in bt.METRIC_COLUMNS:
+        assert got[k] == pytest.approx(chosen[k], abs=1e-12)
+
+
+def test_normal_runs_never_load_the_test_rows(tmp_path, monkeypatch):
+    def forbidden(group):
+        raise AssertionError("test rows loaded outside --final")
+    monkeypatch.setattr(bt, "load_final_group", forbidden)
+    monkeypatch.setattr(bt, "ROOT", tmp_path)
+    monkeypatch.setattr(bt, "GRID", {"learning_rate": [0.1], "max_depth": [3], "max_iter": [20]})
+    (tmp_path / "data/processed").mkdir(parents=True)
+    for g in bt.GROUPS:
+        name = f"contracts_features_{g}.csv"
+        (tmp_path / "data/processed" / name).write_bytes((DATA / name).read_bytes())
+    bt.main()  # would raise if it touched load_final_group
+
+
+def test_final_refuses_to_overwrite(tmp_path, monkeypatch):
+    monkeypatch.setattr(bt, "ROOT", tmp_path)
+    (tmp_path / "results").mkdir()
+    (tmp_path / "results/test_predictions_boosted_tree.csv").write_text("already run\n")
+    monkeypatch.setattr(bt, "load_final_group", lambda g: pytest.fail("must refuse before loading"))
+    with pytest.raises(FileExistsError):
+        bt.run_final()
