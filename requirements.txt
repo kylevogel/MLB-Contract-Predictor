@@ -6,4 +6,5 @@ beautifulsoup4>=4.12 # Baseball-Reference scraper (src/scrape_bref_stats.py)
 lxml>=5.0            # HTML parser used by the scraper
 scikit-learn>=1.4    # linear and boosted-tree baselines
 torch>=2.2           # neural network
+matplotlib>=3.8      # figures (figures/make_figures.py)
 pytest>=8.0
