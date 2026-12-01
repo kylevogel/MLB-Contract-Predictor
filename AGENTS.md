@@ -17,7 +17,7 @@ is this repo as a `v1.0` release (README, `figures/`, results) plus a short pres
 
 ## Run and test
 ```
-pip install -r requirements.txt
+pip install -r requirements-lock.txt   # exact versions (Python 3.13); requirements.txt has the minimums
 python -m pytest -q tests
 
 # data pipeline (only needed to rebuild the datasets)
@@ -32,6 +32,11 @@ python src/linear_model.py                         # -> results/linear_val_metri
 python src/boosted_tree.py                         # -> results/boosted_tree_val_metrics.csv
 python src/train_nn.py --group hitters --tuned     # -> results/nn_val_metrics.csv (and --group pitchers)
 python src/tune_nn.py                              # network grid search -> results/nn_best_settings.json
+python src/boosted_tree_uncertainty.py             # ranges and naive baseline (also linear_, nn_uncertainty.py)
+python figures/make_figures.py                     # -> figures/*.png
+
+# test set (D-22): predictions already made once with --final; never rerun
+python src/final_test.py                           # scores them ONCE, with the team present
 ```
 
 ## Style

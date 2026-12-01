@@ -1,0 +1,11 @@
+# Exact versions that reproduce the committed validation results (Python 3.13).
+# Use these to reproduce; requirements.txt gives the minimum versions.
+numpy==2.5.3
+pandas==3.0.5
+scikit-learn==1.9.1
+torch==2.15.0
+matplotlib==3.11.2
+requests==2.34.2
+beautifulsoup4==4.15.0
+lxml==6.2.1
+pytest==9.2.0
