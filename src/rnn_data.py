@@ -9,6 +9,9 @@ Two inputs per contract, hitters and pitchers prepared separately (D-09):
   averages and seasons_in_window, which the sequence replaces.
 Targets and metadata come from nn_data.prepare unchanged. Only train (2014-2021) and validation (2022-2023) rows
 are returned; the 2024-2025 test classes are never used.
+
+prepare_final (D-24, #107) is the one-time final mode: fit on 2014-2023 and predict 2024-2025 only with final=True;
+the default final=False is the stand-in (train -> validation) used by the tests.
 """
 from dataclasses import dataclass
 from pathlib import Path
@@ -85,3 +88,51 @@ def load_group(group: str, seq_len: int, playing_time: bool = True) -> RNNData:
     features = pd.read_csv(ROOT / f"data/processed/contracts_features_{group}.csv")
     sequences = pd.read_csv(ROOT / f"data/processed/sequences_{group}.csv")
     return prepare(features, sequences, group, seq_len, playing_time)
+
+
+@dataclass
+class FinalRNNData:
+    seq_fit: np.ndarray
+    static_fit: np.ndarray
+    y_log_share_fit: np.ndarray
+    y_bucket_fit: np.ndarray
+    seq_pred: np.ndarray
+    static_pred: np.ndarray
+    offseason_pred: np.ndarray
+    row_id: np.ndarray  # row position in contracts_features_<group>.csv
+
+
+def prepare_final(features: pd.DataFrame, sequences: pd.DataFrame, group: str, seq_len: int,
+                  final: bool = False) -> FinalRNNData:
+    """Final mode: fit rows 2014-2023, predicted rows 2024-2025 (final=True); stand-in train -> validation otherwise.
+
+    Static inputs come from nn_data.prepare_final (same rows, fill values and scaling from the fit rows); sequences are
+    standardized with the fit rows' present seasons. No target of a predicted row is read.
+    """
+    static = nn_data.prepare_final(features, group, final)
+    names = list(nn_data.build_frame(features.iloc[:0], group).columns)
+    keep = static_columns(names, group)
+    parts = split_by_group(features.reset_index(drop=True), nn_data.GROUPS[group])
+    fit = pd.concat([parts["train"], parts["val"]]).sort_index() if final else parts["train"]  # as nn_data
+    pred = parts["test"] if final else parts["val"]
+    seq = sequences.set_index("row_id")
+    v_fit, p_fit = sequence_array(seq.loc[fit.index], group, seq_len)
+    v_pred, p_pred = sequence_array(seq.loc[pred.index], group, seq_len)
+    present = p_fit.astype(bool)
+    mean, std = np.nanmean(v_fit[present], axis=0), np.nanstd(v_fit[present], axis=0)
+    std[std == 0] = 1.0
+
+    def build(values: np.ndarray, pres: np.ndarray) -> np.ndarray:
+        z = np.nan_to_num((values - mean) / std) * pres[..., None]
+        return np.concatenate([z, pres[..., None]], axis=2).astype(np.float32)
+
+    return FinalRNNData(seq_fit=build(v_fit, p_fit), static_fit=static.X_fit[:, keep],
+                        y_log_share_fit=static.y_log_share_fit, y_bucket_fit=static.y_bucket_fit,
+                        seq_pred=build(v_pred, p_pred), static_pred=static.X_pred[:, keep],
+                        offseason_pred=static.offseason_pred, row_id=static.row_id)
+
+
+def load_final(group: str, seq_len: int, final: bool = False) -> FinalRNNData:
+    features = pd.read_csv(ROOT / f"data/processed/contracts_features_{group}.csv")
+    sequences = pd.read_csv(ROOT / f"data/processed/sequences_{group}.csv")
+    return prepare_final(features, sequences, group, seq_len, final)
