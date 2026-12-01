@@ -84,6 +84,21 @@ The Baseball-Reference season tables are not committed, so the feature files can
 The earlier FanGraphs approach (`src/fetch_stats.py`, replaced by the Baseball-Reference features in D-15) was removed in #41 and is still in the git history.
 To rebuild the contract dataset from the raw Spotrac scrape, see the pipeline order in [`AGENTS.md`](AGENTS.md).
 
+## Figures
+
+All made by [`figures/make_figures.py`](figures/make_figures.py) (`python figures/make_figures.py`) from the committed
+data and validation results.
+
+| Figure | Made by |
+| --- | --- |
+| Contracts per offseason | `data_split()` |
+| Salary prediction on validation | `comparison()`, called in `main()` |
+| Contract length on validation | `comparison()`, called in `main()` |
+
+![Contracts per offseason, split into train, validation and test](figures/data_split.png)
+![Validation salary metrics with 95% ranges for three models and a naive guess](figures/validation_aav.png)
+![Validation contract-length metrics with 95% ranges](figures/validation_length.png)
+
 ## Repo layout
 
 ```
