@@ -20,6 +20,8 @@ GROUPS = ("hitters", "pitchers")
 MODELS = [("Linear", "linear_val_uncertainty.csv", "linear"),
           ("Boosted trees", "boosted_tree_val_uncertainty.csv", "boosted_tree"),
           ("Neural network", "nn_val_uncertainty.csv", "nn")]
+# Test figures only: the GRU (D-23) is drawn when test_metrics.csv has rows for it.
+GRU = ("RNN (GRU)", "rnn")
 BLUE, ORANGE, AQUA, GRAY, INK = "#257de0", "#f47230", "#00b894", "#8a8a8a", "#191919"
 SPLIT_COLORS = {"Train (2014-2021)": BLUE, "Validation (2022-2023)": ORANGE, "Test (2024-2025)": AQUA}
 
@@ -63,12 +65,15 @@ def model_ranges(metric: str) -> pd.DataFrame:
 def test_ranges(metric: str, source: Path) -> pd.DataFrame:
     """Same shape as model_ranges, from the long table written by src/final_test.py."""
     table = pd.read_csv(source).set_index(["model", "group", "metric"])
+    models = [(name, key) for name, _, key in MODELS]
+    if GRU[1] in table.index.get_level_values("model"):
+        models.append(GRU)
     rows = []
-    for name, _, key in MODELS:
+    for name, key in models:
         for group in GROUPS:
             r = table.loc[(key, group, metric)]
             rows.append((group, name, r["value"], r["ci_low"], r["ci_high"]))
-            if name == MODELS[-1][0]:
+            if key == models[-1][1]:
                 rows.append((group, "Naive guess", r["naive"], r["naive_ci_low"], r["naive_ci_high"]))
     return pd.DataFrame(rows, columns=["group", "model", "value", "low", "high"])
 
@@ -80,14 +85,15 @@ def comparison(metrics: list[tuple[str, str]], title: str, path: Path, ranges=mo
         table = ranges(metric)
         for row, group in enumerate(GROUPS):
             ax = axes[row, col]
-            for y, r in enumerate(table[table.group == group].itertuples()):
+            part = table[table.group == group]
+            for y, r in enumerate(part.itertuples()):
                 color = GRAY if r.model == "Naive guess" else BLUE
                 ax.plot([r.low, r.high], [y, y], color=color, lw=2)
                 ax.plot(r.value, y, "o", color=color, ms=8)
                 ax.annotate(f"{r.value:.2f}", (r.value, y), xytext=(0, 7), textcoords="offset points",
                             ha="center", fontsize=8, color=INK)
-            ax.set_yticks(range(4), [m[0] for m in MODELS] + ["Naive guess"])
-            ax.set_ylim(3.6, -0.6)
+            ax.set_yticks(range(len(part)), part.model)
+            ax.set_ylim(len(part) - 0.4, -0.6)
             ax.set_title(f"{group.title()}: {label}", loc="left", fontsize=10, color=INK)
             ax.grid(axis="x", alpha=0.25)
             _clean(ax)
