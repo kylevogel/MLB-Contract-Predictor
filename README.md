@@ -118,7 +118,7 @@ data and validation results.
 | Contract length on validation | `comparison()`, called in `main()` |
 
 ![Contracts per offseason, split into train, validation and test](figures/data_split.png)
-![Validation salary metrics with 95% ranges for three models and a naive guess](figures/validation_aav.png)
+![Validation salary metrics with 95% ranges for four models and a naive guess](figures/validation_aav.png)
 ![Validation contract-length metrics with 95% ranges](figures/validation_length.png)
 
 ## Repo layout
