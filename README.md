@@ -3,7 +3,8 @@
 Can a neural network predict the **length** and **average annual value (AAV)** of an MLB contract
 from a player's performance history? This project builds a cleaned dataset of 1,904 post-rookie
 MLB contracts (free agents and extensions, offseasons 2014-2025), then compares a two-output
-neural network against linear and boosted-tree baselines under a strict time-based split.
+neural network against linear and boosted-tree baselines under a strict time-based split. A recurrent
+(GRU) model that reads each player's seasons in order is included as an extension.
 
 Final project for *Artificial Neural Networks and Deep Learning* by Kyle Vogel, Alex Elias and Liam Scanlon.
 
@@ -17,8 +18,9 @@ Final project for *Artificial Neural Networks and Deep Learning* by Kyle Vogel, 
 | Linear baseline (ridge) | Built and updated to D-19 (`src/linear_model.py`; the original D-18 version is kept for comparison) |
 | Boosted-tree baseline | Built and updated to D-19 (`src/boosted_tree.py`) |
 | Two-output neural network | Built, updated to D-19 and tuned on validation (`src/train_nn.py`, `src/tune_nn.py`) |
-| Naive baseline and bootstrap ranges on validation | Done for all three models |
-| `--final` mode and test predictions for all three models | Done (`results/test_predictions_*.csv`) |
+| GRU over season-by-season history (D-23) | Built and tuned on validation (`src/train_rnn.py`, `src/tune_rnn.py`) |
+| Naive baseline and bootstrap ranges on validation | Done for all four models |
+| `--final` mode and test predictions | Done for linear, boosted trees and the network; GRU pending |
 | Test-set scoring (2024-2025, once, `src/final_test.py`) | Not run yet |
 
 ## The dataset
@@ -40,10 +42,11 @@ rookie deal.
 
 ## Results so far (validation, 2022-2023)
 
-**Summary:** all three models predict salary far better than a naive guess based only on contract type and position.
+**Summary:** all four models predict salary far better than a naive guess based only on contract type and position.
 Their 95% ranges overlap heavily, so validation does not show which model is best. MAE and R² are the main metrics.
 
-All three models use the same inputs (D-18), the same split and the same metrics. AAV is fit as a share of
+The first three models use the same inputs (D-18). The GRU replaces the 3-season averages with the last 5
+seasons in order and keeps the other inputs (D-23). All four share the same split and metrics. AAV is fit as a share of
 that season's luxury-tax threshold, so salary growth over time doesn't bias the model, and scored on
 nominal AAV in $M (D-19). Contract length is predicted as one of five classes: 1, 2, 3, 4-5 or 6+ years.
 Balanced accuracy weights each class equally, so a model cannot score well by always guessing 1 year.
@@ -51,11 +54,13 @@ Balanced accuracy weights each class equally, so a model cannot score well by al
 | Model (version) | Group | R² (log AAV) | MAE ($M) | Length accuracy | Length balanced accuracy |
 | --- | --- | --- | --- | --- | --- |
 | Linear (v2, D-19) | Hitters | 0.526 | 3.72 | 0.591 | 0.429 |
-| Boosted trees (v4, D-19) | Hitters | **0.574** | **3.27** | 0.610 | **0.443** |
-| Neural network (v4, tuned, 5 seeds) | Hitters | 0.565 | 3.36 | **0.620** | 0.405 |
+| Boosted trees (v4, D-19) | Hitters | 0.574 | 3.27 | 0.610 | 0.443 |
+| Neural network (v4, tuned, 5 seeds) | Hitters | 0.565 | 3.36 | 0.620 | 0.405 |
+| GRU (D-23, 5 seeds) | Hitters | **0.649** | **2.93** | **0.678** | **0.451** |
 | Linear (v2, D-19) | Pitchers | 0.494 | 3.71 | 0.557 | **0.444** |
 | Boosted trees (v4, D-19) | Pitchers | 0.498 | 3.57 | 0.562 | 0.377 |
-| Neural network (v4, tuned, 5 seeds) | Pitchers | **0.545** | **3.55** | **0.580** | 0.365 |
+| Neural network (v4, tuned, 5 seeds) | Pitchers | 0.545 | 3.55 | 0.579 | 0.365 |
+| GRU (D-23, 5 seeds) | Pitchers | **0.593** | **3.33** | **0.614** | 0.408 |
 | Naive guess (no stats) | Hitters | 0.050 | 5.61 | 0.610 | 0.231 |
 | Naive guess (no stats) | Pitchers | 0.185 | 4.88 | 0.616 | 0.291 |
 
@@ -84,8 +89,9 @@ python src/boosted_tree_uncertainty.py   # naive baseline and 95% ranges (also l
 
 With only the minimum versions in `requirements.txt`, boosted-tree results can differ slightly (seen with newer numpy and pandas).
 
-**Test run (D-22), already done once, do not repeat:** each model's `--final` mode trained on 2014-2023 and wrote
-`results/test_predictions_<model>.csv`; `python src/final_test.py` scores them once into `results/test_metrics.csv`.
+**Test run (D-22):** the `--final` modes for linear, boosted trees and the network have been run once (trained on
+2014-2023) and wrote `results/test_predictions_<model>.csv`. Do not repeat them. Scoring has not been run:
+`python src/final_test.py` scores the predictions once into `results/test_metrics.csv`.
 
 `python src/tune_nn.py` reruns the network's validation grid search (about 12 minutes on 2 cores).
 
@@ -118,7 +124,7 @@ data and validation results.
 ## Repo layout
 
 ```
-src/        pipeline (scrape, clean, features), splits, metrics, salary scale, the three models and final_test.py
+src/        pipeline (scrape, clean, features), splits, metrics, salary scale, the four models and final_test.py
 tests/      pytest tests, including regression tests for data-quality fixes
 data/raw/   hand-kept, source-cited correction files (raw Spotrac scrapes are git-ignored)
 data/processed/   cleaned dataset, drop/review logs, feature datasets (hitters, pitchers)
