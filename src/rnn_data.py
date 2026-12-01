@@ -1,0 +1,80 @@
+"""Inputs for the RNN experiment (#81): season sequences plus the network's non-stat inputs.
+
+Two inputs per contract, hitters and pitchers prepared separately (D-09):
+- the last `seq_len` (3, 4 or 5) completed seasons before signing, oldest first, from
+  data/processed/sequences_<group>.csv (#82): the group's per-season stats plus a "present" flag. Stats are
+  standardized with the mean and std of the training rows' present seasons; a missing season is all zeros with
+  present = 0.
+- the network's inputs from nn_data.prepare (same D-18 features, same train-only scaling), minus the 3-season
+  averages and seasons_in_window, which the sequence replaces.
+Targets and metadata come from nn_data.prepare unchanged. Only train (2014-2021) and validation (2022-2023) rows
+are returned; the 2024-2025 test classes are never used.
+"""
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+import nn_data
+from build_sequences import SEQ_STATS
+from splits import split_by_group
+
+ROOT = Path(__file__).parents[1]
+MAX_LEN = 5
+
+
+@dataclass
+class RNNData:
+    base: nn_data.GroupData  # targets, metadata (and the full static matrix) from the network's prep
+    seq_train: np.ndarray    # (n_train, seq_len, n_stats + 1); last channel = present
+    seq_val: np.ndarray
+    static_train: np.ndarray
+    static_val: np.ndarray
+    static_names: list[str]
+    seq_names: list[str]
+
+
+def static_columns(feature_names: list[str], group: str) -> list[int]:
+    """Indices of the network's inputs that stay: everything except the 3-season averages and seasons_in_window."""
+    drop = set(nn_data.STATS[group]) | {"seasons_in_window"}
+    return [i for i, n in enumerate(feature_names) if n not in drop]
+
+
+def sequence_array(seq: pd.DataFrame, group: str, seq_len: int) -> tuple[np.ndarray, np.ndarray]:
+    """Raw (n, seq_len, n_stats) stats and (n, seq_len) present flags for the last seq_len slots."""
+    if not 1 <= seq_len <= MAX_LEN:
+        raise ValueError(f"seq_len must be 1-{MAX_LEN}")
+    stats, slots = SEQ_STATS[nn_data.GROUPS[group]], range(MAX_LEN - seq_len + 1, MAX_LEN + 1)
+    values = np.stack([seq[[f"s{k}_{s}" for s in stats]].to_numpy(float) for k in slots], axis=1)
+    present = np.stack([seq[f"s{k}_present"].to_numpy(float) for k in slots], axis=1)
+    return values, present
+
+
+def prepare(features: pd.DataFrame, sequences: pd.DataFrame, group: str, seq_len: int) -> RNNData:
+    """Split by offseason, then scale sequences and static inputs with training rows only."""
+    base = nn_data.prepare(features, group)
+    parts = split_by_group(features, nn_data.GROUPS[group])  # same rows and order as nn_data.prepare
+    seq = sequences.set_index("row_id")
+    raw = {k: sequence_array(seq.loc[parts[k].index], group, seq_len) for k in ("train", "val")}
+    v_tr, p_tr = raw["train"]
+    present = p_tr.astype(bool)
+    mean, std = np.nanmean(v_tr[present], axis=0), np.nanstd(v_tr[present], axis=0)
+    std[std == 0] = 1.0
+
+    def build(values: np.ndarray, pres: np.ndarray) -> np.ndarray:
+        z = np.nan_to_num((values - mean) / std) * pres[..., None]  # missing seasons and blanks -> 0
+        return np.concatenate([z, pres[..., None]], axis=2).astype(np.float32)
+
+    keep = static_columns(base.feature_names, group)
+    stats = SEQ_STATS[nn_data.GROUPS[group]]
+    return RNNData(base=base, seq_train=build(*raw["train"]), seq_val=build(*raw["val"]),
+                   static_train=base.X_train[:, keep], static_val=base.X_val[:, keep],
+                   static_names=[base.feature_names[i] for i in keep], seq_names=[*stats, "present"])
+
+
+def load_group(group: str, seq_len: int) -> RNNData:
+    """Read the feature and sequence files for 'hitters' or 'pitchers' and prepare train / validation arrays."""
+    features = pd.read_csv(ROOT / f"data/processed/contracts_features_{group}.csv")
+    sequences = pd.read_csv(ROOT / f"data/processed/sequences_{group}.csv")
+    return prepare(features, sequences, group, seq_len)
