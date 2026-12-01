@@ -115,4 +115,4 @@ def test_bad_prediction_files_are_rejected(repo, break_it):
 
 
 def test_default_models():
-    assert ft.MODELS == ["linear", "boosted_tree", "nn"]
+    assert ft.MODELS == ["linear", "boosted_tree", "nn", "rnn"]  # rnn added by D-24

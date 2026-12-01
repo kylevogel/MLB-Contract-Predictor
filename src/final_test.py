@@ -25,7 +25,7 @@ import boosted_tree_uncertainty as bu
 from splits import split_by_group
 
 ROOT = Path(__file__).parents[1]
-MODELS = ["linear", "boosted_tree", "nn"]
+MODELS = ["linear", "boosted_tree", "nn", "rnn"]  # rnn: the GRU, added before any test result was seen (D-24)
 GROUPS = bt.GROUPS  # {"hitters": "hitter", "pitchers": "pitcher"}
 PREDICTION_COLUMNS = ["model", "group", "row_id", "aav_pred_usd_m", "years_class_pred"]
 N_BOOT = bu.N_BOOT
