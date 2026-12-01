@@ -27,3 +27,16 @@ def test_test_set_figures_from_made_up_metrics(tmp_path):
     pd.DataFrame(rows).to_csv(source, index=False)
     mf.main(tmp_path, test_metrics=source)
     assert (tmp_path / "test_aav.png").exists() and (tmp_path / "test_length.png").exists()
+
+
+@pytest.mark.parametrize("extra", [[], ["rnn"]])
+def test_test_ranges_include_the_gru_only_when_scored(tmp_path, extra):
+    keys = [key for _, _, key in mf.MODELS] + extra
+    rows = [{"model": key, "group": g, "metric": "r2_log", "value": 0.5, "ci_low": 0.4, "ci_high": 0.6,
+             "naive": 0.2, "naive_ci_low": 0.1, "naive_ci_high": 0.3} for key in keys for g in mf.GROUPS]
+    source = tmp_path / "made_up_metrics.csv"
+    pd.DataFrame(rows).to_csv(source, index=False)
+    names = [name for name, _, _ in mf.MODELS] + (["RNN (GRU)"] if extra else []) + ["Naive guess"]
+    table = mf.test_ranges("r2_log", source)
+    for group in mf.GROUPS:
+        assert list(table[table.group == group].model) == names
