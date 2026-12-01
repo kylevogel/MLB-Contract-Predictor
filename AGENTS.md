@@ -4,7 +4,7 @@
 Predicts MLB contract length and average annual value (AAV) for free agents and extensions
 (offseasons 2014-2025) from performance history, using a two-output neural network compared
 with linear and boosted-tree baselines. Course project (ANN and Deep Learning); final output
-is a blog post plus this repo.
+is this repo as a `v1.0` release (README, `figures/`, results) plus a short presentation and Q&A. There is no blog post.
 
 ## Folders
 - `src/` pipeline code (scraping, cleaning, features, models)
