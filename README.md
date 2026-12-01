@@ -18,7 +18,8 @@ Final project for *Artificial Neural Networks and Deep Learning* by Kyle Vogel, 
 | Boosted-tree baseline | Built and updated to D-19 (`src/boosted_tree.py`) |
 | Two-output neural network | Built, updated to D-19 and tuned on validation (`src/train_nn.py`, `src/tune_nn.py`) |
 | Naive baseline and bootstrap ranges on validation | Done for all three models |
-| Final test-set run (2024-2025, once) | Not run yet |
+| `--final` mode and test predictions for all three models | Done (`results/test_predictions_*.csv`) |
+| Test-set scoring (2024-2025, once, `src/final_test.py`) | Not run yet |
 
 ## The dataset
 
@@ -58,8 +59,8 @@ Balanced accuracy weights each class equally, so a model cannot score well by al
 | Naive guess (no stats) | Hitters | 0.050 | 5.61 | 0.610 | 0.231 |
 | Naive guess (no stats) | Pitchers | 0.185 | 4.88 | 0.616 | 0.291 |
 
-These are validation numbers, used to make choices, so they are optimistic. The 2024-2025 test classes
-have not been touched yet. Every earlier version of every model is kept in
+These are validation numbers, used to make choices, so they are optimistic. Predictions for the 2024-2025 test
+contracts are saved but have not been scored. Every earlier version of every model is kept in
 [`results/model_history.csv`](results/model_history.csv), so the improvement from one version to the
 next can be traced (for example, pitcher R² for the network went from 0.428 to 0.545 over four versions).
 
@@ -72,7 +73,7 @@ mistakes the AI assistant made and how we caught them. Every dropped row is logg
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-lock.txt   # Python 3.13; reproduces the committed results exactly
 python -m pytest -q tests          # data validation and unit tests
 python src/linear_model.py         # ridge baseline       -> results/linear_val_metrics.csv
 python src/boosted_tree.py         # boosted trees        -> results/boosted_tree_val_metrics.csv
@@ -81,7 +82,10 @@ python src/train_nn.py --group pitchers --tuned
 python src/boosted_tree_uncertainty.py   # naive baseline and 95% ranges (also linear_uncertainty.py, nn_uncertainty.py)
 ```
 
-The committed boosted-tree results can differ slightly on another machine (seen on Linux x86-64).
+With only the minimum versions in `requirements.txt`, boosted-tree results can differ slightly (seen with newer numpy and pandas).
+
+**Test run (D-22), already done once, do not repeat:** each model's `--final` mode trained on 2014-2023 and wrote
+`results/test_predictions_<model>.csv`; `python src/final_test.py` scores them once into `results/test_metrics.csv`.
 
 `python src/tune_nn.py` reruns the network's validation grid search (about 12 minutes on 2 cores).
 
@@ -114,12 +118,12 @@ data and validation results.
 ## Repo layout
 
 ```
-src/        pipeline (scrape, clean, features), splits, metrics, salary scale, and the three models
+src/        pipeline (scrape, clean, features), splits, metrics, salary scale, the three models and final_test.py
 tests/      pytest tests, including regression tests for data-quality fixes
 data/raw/   hand-kept, source-cited correction files (raw Spotrac scrapes are git-ignored)
 data/processed/   cleaned dataset, drop/review logs, feature datasets (hitters, pitchers)
-results/          validation metrics per model (shared D-19 format), tuning tables, model_history.csv
-figures/          figures for the README, write-up and slides (with the code that makes them)
+results/          validation metrics and ranges, tuning tables, model_history.csv, test predictions
+figures/          figures for the README and presentation (with the code that makes them)
 ```
 
 ## How we work

@@ -99,10 +99,10 @@ Minimum-salary floors and the follow-up rule were verified (D-07). Name matching
 0. All decisions and open items are tracked in `DECISIONS.md`.
 1. (Resolved) The 2020 shortened season: counting stats scaled to 162 games, D-15.
 2. (Resolved) Two-way players: Ohtani excluded, D-08.
-3. Pre-arb extensions are a small group. Check counts before deciding whether to model contract_type as a feature or as separate models.
+3. (Resolved) Pre-arb extensions are a small group: `contract_type` is a model input, not a separate model (D-18).
 4. (Resolved) Spotrac data licensing (D-13): raw Spotrac files stay out of the repo; the cleaned dataset is published with the professor's approval.
-5. `service_years_at_signing`, `has_opt_out`, `has_incentives` are 100% empty: fill, derive or drop.
-6. `position` needs cleaning into buckets (C, IF, OF, DH, SP, RP) before modeling.
+5. (Resolved for modelling) `service_years_at_signing`, `has_opt_out`, `has_incentives` are 100% empty and are not inputs (D-18).
+6. (Resolved) `position` is bucketed into C, IF, OF, DH, SP, RP by the model code (D-18).
 7. Four same-class free-agent pairs (McGowan 2014, Murphy 2015, Detwiler 2020, Guillorme 2023): keep or drop.
 8. The Baseball-Reference season tables used by `build_features.py` are not committed; the scrape must be re-run to rebuild the feature files.
 
