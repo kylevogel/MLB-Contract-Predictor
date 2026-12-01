@@ -17,11 +17,15 @@ Final project for *Artificial Neural Networks and Deep Learning* by Kyle Vogel, 
 | Linear baseline (ridge) | Built and updated to D-19 (`src/linear_model.py`; the original D-18 version is kept for comparison) |
 | Boosted-tree baseline | Built and updated to D-19 (`src/boosted_tree.py`) |
 | Two-output neural network | Built, updated to D-19 and tuned on validation (`src/train_nn.py`, `src/tune_nn.py`) |
-| Final test-set run (2024-2025, once) | After all choices are fixed |
+| Naive baseline and bootstrap ranges on validation | Done for all three models |
+| Final test-set run (2024-2025, once) | Not run yet |
 
 ## The dataset
 
-`data/processed/contracts.csv`: one row per guaranteed major-league contract signed after a player's
+**Dataset:** [`data/processed/contracts.csv`](data/processed/contracts.csv), with the model inputs in
+[hitters](data/processed/contracts_features_hitters.csv) and [pitchers](data/processed/contracts_features_pitchers.csv).
+
+One row per guaranteed major-league contract signed after a player's
 rookie deal.
 
 | | |
@@ -34,6 +38,9 @@ rookie deal.
 | Split | Train 2014-2021 (1,192), validation 2022-2023 (346), test 2024-2025 (366, used once) |
 
 ## Results so far (validation, 2022-2023)
+
+**Summary:** all three models predict salary far better than a naive guess based only on contract type and position.
+Their 95% ranges overlap heavily, so validation does not show which model is best. MAE and R² are the main metrics.
 
 All three models use the same inputs (D-18), the same split and the same metrics. AAV is fit as a share of
 that season's luxury-tax threshold, so salary growth over time doesn't bias the model, and scored on
@@ -48,6 +55,8 @@ Balanced accuracy weights each class equally, so a model cannot score well by al
 | Linear (v2, D-19) | Pitchers | 0.494 | 3.71 | 0.557 | **0.444** |
 | Boosted trees (v4, D-19) | Pitchers | 0.498 | 3.57 | 0.562 | 0.377 |
 | Neural network (v4, tuned, 5 seeds) | Pitchers | **0.545** | **3.55** | **0.580** | 0.365 |
+| Naive guess (no stats) | Hitters | 0.050 | 5.61 | 0.610 | 0.231 |
+| Naive guess (no stats) | Pitchers | 0.185 | 4.88 | 0.616 | 0.291 |
 
 These are validation numbers, used to make choices, so they are optimistic. The 2024-2025 test classes
 have not been touched yet. Every earlier version of every model is kept in
@@ -69,7 +78,10 @@ python src/linear_model.py         # ridge baseline       -> results/linear_val_
 python src/boosted_tree.py         # boosted trees        -> results/boosted_tree_val_metrics.csv
 python src/train_nn.py --group hitters --tuned    # network, 5 seeds -> results/nn_val_metrics.csv
 python src/train_nn.py --group pitchers --tuned
+python src/boosted_tree_uncertainty.py   # naive baseline and 95% ranges (also linear_uncertainty.py, nn_uncertainty.py)
 ```
+
+The committed boosted-tree results can differ slightly on another machine (seen on Linux x86-64).
 
 `python src/tune_nn.py` reruns the network's validation grid search (about 12 minutes on 2 cores).
 
@@ -115,6 +127,11 @@ figures/          figures for the README, write-up and slides (with the code tha
 Issue-driven development with enforced review: every change starts as a GitHub issue (feature,
 experiment or chore template), lands through one small pull request that links it, and needs a
 teammate's approval before merging. Templates are in `.github/`; agent rules are in [`AGENTS.md`](AGENTS.md).
+
+## Future work
+
+- Pretraining the network to predict next-season WAR (in our proposal, not implemented).
+- Using the reliever-role columns (saves, games finished, starts share) and recency-weighted stats.
 
 ## AI use
 
