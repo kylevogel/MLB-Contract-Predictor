@@ -74,3 +74,11 @@ def test_final_path_on_fake_later_classes(tmp_path, monkeypatch):
     out = tn.write_test_predictions(final=True, out_dir=tmp_path)
     assert list(out.columns) == tn.FINAL_COLUMNS and len(out) == 16 and (out.aav_pred_usd_m > 0).all()
     pd.testing.assert_frame_equal(pd.read_csv(tmp_path / "test_predictions_nn.csv"), out)
+
+
+def test_refuses_to_overwrite_before_loading(tmp_path, monkeypatch):
+    (tmp_path / "test_predictions_nn.csv").write_text("kept")
+    monkeypatch.setattr(tn, "load_final", lambda *a, **k: pytest.fail("must not load"))
+    with pytest.raises(RuntimeError, match="already exists"):
+        tn.write_test_predictions(final=True, out_dir=tmp_path)
+    assert (tmp_path / "test_predictions_nn.csv").read_text() == "kept"

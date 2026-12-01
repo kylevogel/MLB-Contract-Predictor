@@ -190,11 +190,14 @@ def write_test_predictions(final: bool = False, out_dir: Path = ROOT / "results"
     """Predict 2024-2025 for both groups. Refuses unless final=True. Never scores."""
     if not final:
         raise RuntimeError("the 2024-2025 rows are only loaded with --final")
+    path = out_dir / "test_predictions_nn.csv"
+    if path.exists():  # the test set is used once; checked before any row is loaded
+        raise RuntimeError(f"{path} already exists; refusing to overwrite it")
     table = pd.concat([ensemble_predictions(g, load_final(g, final=True), n) for g, n in FINAL_EPOCHS.items()],
                       ignore_index=True)
     out_dir.mkdir(parents=True, exist_ok=True)
-    table.to_csv(out_dir / "test_predictions_nn.csv", index=False)
-    print(f"torch {torch.__version__}: wrote {len(table)} predictions to {out_dir / 'test_predictions_nn.csv'}")
+    table.to_csv(path, index=False)
+    print(f"torch {torch.__version__}: wrote {len(table)} predictions to {path}")
     return table
 
 
