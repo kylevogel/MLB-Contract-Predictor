@@ -26,6 +26,7 @@ python src/prepare_contracts.py    # raw Spotrac scrape -> rule-compliant rows
 python src/clean_contracts.py      # validated data/processed/contracts.csv
 python src/scrape_bref_stats.py    # Baseball-Reference season tables (needs internet)
 python src/build_features.py       # contracts_features_hitters.csv / _pitchers.csv
+python src/build_sequences.py      # GRU inputs: sequences_hitters.csv / _pitchers.csv
 
 # models (validation only; never the 2024-2025 test classes until the final run)
 python src/linear_model.py                         # -> results/linear_val_metrics.csv
@@ -33,10 +34,13 @@ python src/boosted_tree.py                         # -> results/boosted_tree_val
 python src/train_nn.py --group hitters --tuned     # -> results/nn_val_metrics.csv (and --group pitchers)
 python src/tune_nn.py                              # network grid search -> results/nn_best_settings.json
 python src/boosted_tree_uncertainty.py             # ranges and naive baseline (also linear_, nn_uncertainty.py)
+python src/train_rnn.py --group hitters           # GRU sanity run (default settings)
+python src/tune_rnn.py                            # GRU tuning -> results/rnn_val_metrics.csv (15-40 min)
 python figures/make_figures.py                     # -> figures/*.png
 
-# test set (D-22): predictions already made once with --final; never rerun
-python src/final_test.py                           # scores them ONCE, with the team present
+# test set (D-22, D-24): done once; never rerun the --final modes or final_test.py
+# python src/final_test.py                         # already run: results/test_metrics.csv
+sha256sum -c results/test_checksums.sha256         # check the five test files are unchanged
 ```
 
 ## Style
