@@ -20,8 +20,8 @@ Final project for *Artificial Neural Networks and Deep Learning* by Kyle Vogel, 
 | Two-output neural network | Built, updated to D-19 and tuned on validation (`src/train_nn.py`, `src/tune_nn.py`) |
 | GRU over season-by-season history (D-23) | Built and tuned on validation (`src/train_rnn.py`, `src/tune_rnn.py`) |
 | Naive baseline and bootstrap ranges on validation | Done for all four models |
-| `--final` mode and test predictions | Done for linear, boosted trees and the network; GRU pending |
-| Test-set scoring (2024-2025, once, `src/final_test.py`) | Not run yet |
+| `--final` mode and test predictions | Done for all four models (`results/test_predictions_*.csv`) |
+| Test-set scoring (2024-2025, once, `src/final_test.py`) | Done, once (`results/test_metrics.csv`) |
 
 ## The dataset
 
@@ -40,7 +40,38 @@ rookie deal.
 | Also stored | `aav_adjusted` (deferrals discounted), previous-contract features, contract flags |
 | Split | Train 2014-2021 (1,192), validation 2022-2023 (346), test 2024-2025 (366, used once) |
 
-## Results so far (validation, 2022-2023)
+## Test results (2024-2025)
+
+**The GRU, which reads season-by-season stats in order, had the lowest salary error for both hitters and pitchers.**
+Every model beat the naive guess on MAE and R² in all bootstrap resamples. The test set was scored once, after every
+model and setting was fixed (D-22, D-24): 146 hitter and 214 pitcher contracts. Bold marks the best model.
+
+| Model | Group | MAE ($M) | R² (log AAV) | Length balanced accuracy | Length accuracy | Length error (years) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Linear | Hitters | 3.94 | 0.660 | 0.453 | 0.685 | 0.73 |
+| Boosted trees | Hitters | 3.56 | 0.704 | 0.445 | 0.705 | 0.72 |
+| Neural network | Hitters | 3.43 | 0.694 | 0.493 | 0.719 | 0.68 |
+| GRU | Hitters | **3.04** | **0.708** | **0.568** | **0.774** | **0.57** |
+| Naive guess (no stats) | Hitters | 6.56 | 0.058 | 0.253 | 0.685 | 0.88 |
+| Linear | Pitchers | 4.25 | 0.465 | 0.382 | 0.570 | 0.73 |
+| Boosted trees | Pitchers | 3.91 | 0.455 | 0.429 | 0.612 | 0.61 |
+| Neural network | Pitchers | 4.03 | 0.468 | 0.438 | **0.701** | 0.53 |
+| GRU | Pitchers | **3.20** | **0.577** | **0.472** | 0.668 | **0.51** |
+| Naive guess (no stats) | Pitchers | 5.00 | 0.186 | 0.322 | 0.762 | 0.48 |
+
+How to read this:
+
+- **Salary:** the GRU's clearest lead is on pitchers (R² 0.58 against at most 0.47 for the others). For hitters its R²
+  is about level with boosted trees (0.708 and 0.704).
+- **Uncertainty:** most of the models' 95% ranges overlap (see the figures), and the scoring did not test models against
+  each other, so treat the order of the models with caution.
+- **Contract length is harder:** for pitchers, the naive guess beats every model on plain accuracy and on error in years.
+  The models do better than it on balanced accuracy.
+
+![Test salary metrics with 95% ranges for four models and a naive guess](figures/test_aav.png)
+![Test contract-length metrics with 95% ranges](figures/test_length.png)
+
+## Validation results (2022-2023)
 
 **Summary:** all four models predict salary far better than a naive guess based only on contract type and position.
 Their 95% ranges overlap heavily, so validation does not show which model is best. MAE and R² are the main metrics.
@@ -64,8 +95,7 @@ Balanced accuracy weights each class equally, so a model cannot score well by al
 | Naive guess (no stats) | Hitters | 0.050 | 5.61 | 0.610 | 0.231 |
 | Naive guess (no stats) | Pitchers | 0.185 | 4.88 | 0.616 | 0.291 |
 
-These are validation numbers, used to make choices, so they are optimistic. Predictions for the 2024-2025 test
-contracts are saved but have not been scored. Every earlier version of every model is kept in
+These are validation numbers, used to make choices, so they are optimistic. The test results are above. Every earlier version of every model is kept in
 [`results/model_history.csv`](results/model_history.csv), so the improvement from one version to the
 next can be traced (for example, pitcher R² for the network went from 0.428 to 0.545 over four versions).
 
@@ -89,9 +119,9 @@ python src/boosted_tree_uncertainty.py   # naive baseline and 95% ranges (also l
 
 With only the minimum versions in `requirements.txt`, boosted-tree results can differ slightly (seen with newer numpy and pandas).
 
-**Test run (D-22):** the `--final` modes for linear, boosted trees and the network have been run once (trained on
-2014-2023) and wrote `results/test_predictions_<model>.csv`. Do not repeat them. Scoring has not been run:
-`python src/final_test.py` scores the predictions once into `results/test_metrics.csv`.
+**Test run (D-22, D-24), done once, do not repeat:** each model's `--final` mode trained on 2014-2023 and wrote
+`results/test_predictions_<model>.csv`; `src/final_test.py` then scored them into `results/test_metrics.csv`.
+It refuses to run while that file exists.
 
 `python src/tune_nn.py` reruns the network's validation grid search (about 12 minutes on 2 cores).
 
@@ -109,13 +139,15 @@ To rebuild the contract dataset from the raw Spotrac scrape, see the pipeline or
 ## Figures
 
 All made by [`figures/make_figures.py`](figures/make_figures.py) (`python figures/make_figures.py`) from the committed
-data and validation results.
+data and results files.
 
 | Figure | Made by |
 | --- | --- |
 | Contracts per offseason | `data_split()` |
 | Salary prediction on validation | `comparison()`, called in `main()` |
 | Contract length on validation | `comparison()`, called in `main()` |
+| Salary prediction on the test set (shown under Test results) | `comparison()` with `test_ranges()`, called in `main()` |
+| Contract length on the test set (shown under Test results) | `comparison()` with `test_ranges()`, called in `main()` |
 
 ![Contracts per offseason, split into train, validation and test](figures/data_split.png)
 ![Validation salary metrics with 95% ranges for four models and a naive guess](figures/validation_aav.png)
@@ -128,7 +160,7 @@ src/        pipeline (scrape, clean, features), splits, metrics, salary scale, t
 tests/      pytest tests, including regression tests for data-quality fixes
 data/raw/   hand-kept, source-cited correction files (raw Spotrac scrapes are git-ignored)
 data/processed/   cleaned dataset, drop/review logs, feature datasets (hitters, pitchers)
-results/          validation metrics and ranges, tuning tables, model_history.csv, test predictions
+results/          validation metrics and ranges, tuning tables, model_history.csv, test predictions and metrics
 figures/          figures for the README and presentation (with the code that makes them)
 ```
 
