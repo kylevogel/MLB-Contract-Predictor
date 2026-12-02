@@ -115,13 +115,18 @@ python src/boosted_tree.py         # boosted trees        -> results/boosted_tre
 python src/train_nn.py --group hitters --tuned    # network, 5 seeds -> results/nn_val_metrics.csv
 python src/train_nn.py --group pitchers --tuned
 python src/boosted_tree_uncertainty.py   # naive baseline and 95% ranges (also linear_uncertainty.py, nn_uncertainty.py)
+python src/train_rnn.py --group hitters  # GRU sanity run, 5 seeds (default settings; prints validation metrics)
+python src/tune_rnn.py             # GRU tuning -> results/rnn_val_metrics.csv, rnn_val_uncertainty.csv (about 15-40 min)
+python figures/make_figures.py     # -> figures/*.png
+sha256sum -c results/test_checksums.sha256   # the committed test predictions and metrics are unchanged
 ```
 
 With only the minimum versions in `requirements.txt`, boosted-tree results can differ slightly (seen with newer numpy and pandas).
 
 **Test run (D-22, D-24), done once, do not repeat:** each model's `--final` mode trained on 2014-2023 and wrote
 `results/test_predictions_<model>.csv`; `src/final_test.py` then scored them into `results/test_metrics.csv`.
-It refuses to run while that file exists.
+It refuses to run while that file exists. `results/test_checksums.sha256` records the SHA-256 of the five test
+files, as reported in #84, #86, #110 and #112, so `sha256sum -c` shows they have not changed since.
 
 `python src/tune_nn.py` reruns the network's validation grid search (about 12 minutes on 2 cores).
 
@@ -130,6 +135,7 @@ To rebuild the performance features:
 ```bash
 python src/scrape_bref_stats.py    # downloads Baseball-Reference season tables to data/raw/ (needs internet)
 python src/build_features.py       # writes data/processed/contracts_features_hitters.csv and _pitchers.csv
+python src/build_sequences.py      # GRU inputs: data/processed/sequences_hitters.csv and _pitchers.csv
 ```
 
 The Baseball-Reference season tables are not committed, so the feature files cannot be rebuilt without the scrape step.
