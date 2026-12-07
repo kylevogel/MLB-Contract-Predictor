@@ -178,7 +178,6 @@ teammate's approval before merging. Templates are in `.github/`; agent rules are
 
 ## Future work
 
-- Pretraining the network to predict next-season WAR (in our proposal, not implemented).
 - Using the reliever-role columns (saves, games finished, starts share) and recency-weighted stats.
 
 ## AI use
